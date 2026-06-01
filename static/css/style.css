@@ -223,7 +223,7 @@ button:disabled {
 .markdown-body {
   color: var(--text-primary);
   line-height: 1.7;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
 }
 
 .markdown-body h1, .markdown-body h2 {
