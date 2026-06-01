@@ -45,10 +45,30 @@
     document.addEventListener("DOMContentLoaded", () => {
         const urlParams = new URLSearchParams(window.location.search);
         const docId = urlParams.get('id');
+        
+        const docIdInput = document.getElementById('doc-id');
+        const pwdInput = document.getElementById('password');
+
         if (docId) {
-            document.getElementById('doc-id').value = docId;
-            document.getElementById('password').focus();
+            docIdInput.value = docId;
+            let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
+            if (savedPasswords[docId]) {
+                pwdInput.value = savedPasswords[docId];
+                document.getElementById('auth-btn').click();
+            } else {
+                pwdInput.focus();
+            }
         }
+        
+        docIdInput.addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            if (val) {
+                let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
+                if (savedPasswords[val]) {
+                    pwdInput.value = savedPasswords[val];
+                }
+            }
+        });
     });
 
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
@@ -70,6 +90,10 @@
             if (res.ok) {
                 currentId = id;
                 currentPassword = pwd;
+                
+                let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
+                savedPasswords[id] = pwd;
+                localStorage.setItem('meltPasswords', JSON.stringify(savedPasswords));
                 
                 document.getElementById('edit-title').value = data.title;
                 document.getElementById('edit-content').value = data.content;

@@ -96,8 +96,8 @@ def upload():
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
 
-    content = data.get('content', '')
-    title = data.get('title', '')
+    content = data.get('content', '').rstrip()
+    title = data.get('title', '').strip()
 
     if not content:
         return jsonify({"error": "Content is required"}), 400
@@ -169,8 +169,8 @@ def api_edit():
 
     doc_id = data.get('id')
     password = data.get('password')
-    content = data.get('content')
-    title = data.get('title', '')
+    content = data.get('content', '').rstrip()
+    title = data.get('title', '').strip()
 
     if not doc_id or not password or not content:
         return jsonify({"error": "Missing id, password, or content"}), 400
