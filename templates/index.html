@@ -58,7 +58,7 @@
             const data = await res.json();
             
             if (res.ok) {
-                document.getElementById('doc-url').value = data.url;
+                document.getElementById('doc-url').value = window.location.origin + '/' + data.id;
                 document.getElementById('doc-password').value = data.password;
                 document.getElementById('view-link').href = '/' + data.id;
                 document.getElementById('result-modal').style.display = 'flex';
