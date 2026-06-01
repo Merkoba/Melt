@@ -64,16 +64,16 @@ def check_rate_limit(ip):
     db = get_db()
     now = int(time.time())
     window_start = now - 60
-    
+
     if random.random() < 0.1:
         db.execute("DELETE FROM RateLimit WHERE timestamp < ?", (window_start,))
-        
+
     cursor = db.execute("SELECT COUNT(*) FROM RateLimit WHERE ip_address = ? AND timestamp >= ?", (ip, window_start))
     count = cursor.fetchone()[0]
-    
+
     if count >= 10:
         return False
-        
+
     db.execute("INSERT INTO RateLimit (ip_address, timestamp) VALUES (?, ?)", (ip, now))
     db.commit()
     return True
@@ -91,34 +91,34 @@ def upload():
     ip = get_real_ip()
     if not check_rate_limit(ip):
         return jsonify({"error": "Rate limit exceeded. Try again in a minute."}), 429
-        
+
     data = request.get_json()
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
-        
+
     content = data.get('content', '')
     title = data.get('title', '')
-    
+
     if not content:
         return jsonify({"error": "Content is required"}), 400
-        
+
     if len(content) > MAX_CONTENT_LENGTH:
         return jsonify({"error": "Content exceeds max length of 500k characters"}), 400
-        
+
     doc_id = generate_id()
     password = generate_password()
     now = int(time.time())
-    
+
     db = get_db()
     while db.execute("SELECT id FROM Document WHERE id = ?", (doc_id,)).fetchone() is not None:
         doc_id = generate_id()
-        
+
     db.execute(
         "INSERT INTO Document (id, title, content, date_created, date_modified, password, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (doc_id, title, content, now, now, password, ip)
     )
     db.commit()
-    
+
     return jsonify({
         "url": request.host_url + doc_id,
         "id": doc_id,
@@ -142,7 +142,7 @@ def api_get_document():
     data = request.get_json()
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
-        
+
     doc_id = data.get('id')
     password = data.get('password')
     if not doc_id or not password:
@@ -154,7 +154,7 @@ def api_get_document():
         return jsonify({"error": "Document not found"}), 404
     if doc['password'] != password:
         return jsonify({"error": "Incorrect password"}), 403
-        
+
     return jsonify({"title": doc['title'], "content": doc['content']})
 
 @app.route('/api/edit', methods=['POST'])
@@ -162,37 +162,37 @@ def api_edit():
     ip = get_real_ip()
     if not check_rate_limit(ip):
         return jsonify({"error": "Rate limit exceeded."}), 429
-        
+
     data = request.get_json()
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
-        
+
     doc_id = data.get('id')
     password = data.get('password')
     content = data.get('content')
     title = data.get('title', '')
-    
+
     if not doc_id or not password or not content:
         return jsonify({"error": "Missing id, password, or content"}), 400
-        
+
     if len(content) > MAX_CONTENT_LENGTH:
         return jsonify({"error": "Content exceeds max length of 500k characters"}), 400
-        
+
     db = get_db()
     doc = db.execute("SELECT * FROM Document WHERE id = ?", (doc_id,)).fetchone()
-    
+
     if not doc:
         return jsonify({"error": "Document not found"}), 404
     if doc['password'] != password:
         return jsonify({"error": "Incorrect password"}), 403
-        
+
     now = int(time.time())
     db.execute(
         "UPDATE Document SET title = ?, content = ?, date_modified = ? WHERE id = ?",
         (title, content, now, doc_id)
     )
     db.commit()
-    
+
     return jsonify({"success": True, "url": request.host_url + doc_id})
 
 @app.route('/api/delete', methods=['POST'])
@@ -200,31 +200,31 @@ def api_delete():
     ip = get_real_ip()
     if not check_rate_limit(ip):
         return jsonify({"error": "Rate limit exceeded."}), 429
-        
+
     data = request.get_json()
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
-        
+
     doc_id = data.get('id')
     password = data.get('password')
-    
+
     if not doc_id or not password:
         return jsonify({"error": "Missing id or password"}), 400
-        
+
     db = get_db()
     doc = db.execute("SELECT * FROM Document WHERE id = ?", (doc_id,)).fetchone()
-    
+
     if not doc:
         return jsonify({"error": "Document not found"}), 404
     if doc['password'] != password:
         return jsonify({"error": "Incorrect password"}), 403
-        
+
     db.execute("DELETE FROM Document WHERE id = ?", (doc_id,))
     db.commit()
-    
+
     return jsonify({"success": True})
 
 if __name__ == '__main__':
     if not os.path.exists(DATABASE):
         init_db()
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=8374)
