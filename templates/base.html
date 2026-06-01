@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ url_for('static', filename='img/icon.png') }}">
     <title>Melt - Premium Markdown Sharing</title>
     <meta name="description" content="Share your markdown documents instantly with an elegant, minimalist interface.">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -17,7 +18,11 @@
         <a href="/" class="logo">melt</a>
         <div class="nav-links">
             <a href="/">New</a>
+            {% if doc %}
+            <a href="/edit?id={{ doc['id'] }}">Edit</a>
+            {% else %}
             <a href="/edit">Edit</a>
+            {% endif %}
         </div>
     </nav>
     <main>

@@ -50,13 +50,18 @@ nav {
 .nav-links a {
   color: var(--text-secondary);
   text-decoration: none;
-  margin-left: 2rem;
-  font-weight: 500;
-  transition: color 0.3s;
+  margin-left: 1.5rem;
+  font-weight: 600;
+  font-size: 1.15rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  transition: all 0.3s ease;
 }
 
 .nav-links a:hover {
   color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 main {

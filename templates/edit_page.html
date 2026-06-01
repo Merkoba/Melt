@@ -42,6 +42,15 @@
     let currentId = '';
     let currentPassword = '';
 
+    document.addEventListener("DOMContentLoaded", () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const docId = urlParams.get('id');
+        if (docId) {
+            document.getElementById('doc-id').value = docId;
+            document.getElementById('password').focus();
+        }
+    });
+
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('doc-id').value.trim();
