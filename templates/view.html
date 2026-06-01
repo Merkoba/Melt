@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel" style="padding: 3rem;">
+    {% if doc.title %}
+        <h1 style="margin-top: 0; margin-bottom: 2rem;">{{ doc.title }}</h1>
+    {% endif %}
+    
+    <div id="markdown-container" class="markdown-body"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Store raw content securely -->
+<script type="application/json" id="doc-content">
+    {{ doc.content | tojson | safe }}
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        try {
+            const rawContent = JSON.parse(document.getElementById('doc-content').textContent);
+            document.getElementById('markdown-container').innerHTML = marked.parse(rawContent);
+        } catch (e) {
+            document.getElementById('markdown-container').textContent = "Error rendering content.";
+            console.error(e);
+        }
+    });
+</script>
+{% endblock %}

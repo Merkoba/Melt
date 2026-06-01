@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="glass-panel">
+    <h1 style="margin-top: 0;">Create Document</h1>
+    <form id="upload-form">
+        <div class="input-group">
+            <label for="title">Title (Optional)</label>
+            <input type="text" id="title" placeholder="A catchy title...">
+        </div>
+        <div class="input-group">
+            <label for="content">Markdown Content</label>
+            <textarea id="content" placeholder="Write something brilliant..." required></textarea>
+        </div>
+        <button type="submit" id="submit-btn">Publish</button>
+    </form>
+</div>
+
+<!-- Modal for Success -->
+<div id="result-modal" class="modal">
+    <div class="modal-content glass-panel">
+        <h3 style="margin-top: 0; color: var(--accent-1);">Success!</h3>
+        <p>Your document is now live at:</p>
+        <div class="input-group">
+            <input type="text" id="doc-url" readonly onclick="this.select()">
+        </div>
+        <p style="color: #ef4444; font-size: 0.9rem; margin-bottom: 0.5rem;">Save this password to edit or delete it later:</p>
+        <div class="input-group">
+            <input type="text" id="doc-password" readonly onclick="this.select()" style="font-family: monospace; letter-spacing: 2px;">
+        </div>
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+            <a id="view-link" href="#" class="btn-secondary">View Document</a>
+            <button onclick="closeModal()">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Publishing...';
+
+        const title = document.getElementById('title').value;
+        const content = document.getElementById('content').value;
+
+        try {
+            const res = await fetch('/upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, content })
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                document.getElementById('doc-url').value = data.url;
+                document.getElementById('doc-password').value = data.password;
+                document.getElementById('view-link').href = '/' + data.id;
+                document.getElementById('result-modal').style.display = 'flex';
+                document.getElementById('upload-form').reset();
+            } else {
+                showToast(data.error || 'Failed to upload', true);
+            }
+        } catch (err) {
+            showToast('Network error', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Publish';
+        }
+    });
+
+    function closeModal() {
+        document.getElementById('result-modal').style.display = 'none';
+    }
+</script>
+{% endblock %}
