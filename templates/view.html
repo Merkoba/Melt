@@ -35,7 +35,21 @@
                     
                     const header = document.createElement('div');
                     header.className = 'code-block-header';
-                    header.textContent = lang;
+                    
+                    const langSpan = document.createElement('span');
+                    langSpan.textContent = lang;
+                    header.appendChild(langSpan);
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'copy-btn';
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.addEventListener('click', () => {
+                        navigator.clipboard.writeText(block.textContent).then(() => {
+                            copyBtn.textContent = 'Copied!';
+                            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+                        });
+                    });
+                    header.appendChild(copyBtn);
                     
                     const pre = block.parentNode;
                     pre.parentNode.insertBefore(wrapper, pre);
