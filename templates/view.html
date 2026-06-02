@@ -54,42 +54,41 @@
                     const pre = block.parentNode;
                     pre.parentNode.insertBefore(wrapper, pre);
                     wrapper.appendChild(header);
-                    wrapper.appendChild(pre);
+
+                    const bodyFlex = document.createElement('div');
+                    bodyFlex.className = 'code-block-body';
+                    
+                    const scroller = document.createElement('div');
+                    scroller.className = 'code-block-scroller';
+                    const scrollerContent = document.createElement('div');
+                    scroller.appendChild(scrollerContent);
+                    
+                    bodyFlex.appendChild(pre);
+                    bodyFlex.appendChild(scroller);
+                    wrapper.appendChild(bodyFlex);
                     
                     hljs.highlightElement(block);
 
-                    let isTrackpad = false;
-                    let wheelTimeout;
-
-                    // Prevent wheel scrolling inside the snippet and scroll page instead
-                    pre.addEventListener('wheel', (e) => {
-                        e.preventDefault();
-                        
-                        let deltaY = e.deltaY;
-                        let deltaX = e.deltaX;
-                        
-                        if (e.deltaMode === 1) { // DOM_DELTA_LINE
-                            deltaY *= 40;
-                            deltaX *= 40;
-                        } else if (e.deltaMode === 2) { // DOM_DELTA_PAGE
-                            deltaY *= window.innerHeight;
-                            deltaX *= window.innerWidth;
+                    // Sync the hidden pre's scroll position with the visible scrollbar
+                    scroller.addEventListener('scroll', () => {
+                        pre.scrollTop = scroller.scrollTop;
+                    });
+                    
+                    // Only show the scrollbar if the content exceeds the max-height
+                    const updateScroller = () => {
+                        if (pre.scrollHeight > bodyFlex.clientHeight) {
+                            scroller.style.display = 'block';
+                            scrollerContent.style.height = pre.scrollHeight + 'px';
+                        } else {
+                            scroller.style.display = 'none';
                         }
-
-                        // Trackpad detection: small delta usually means a trackpad
-                        if (!isTrackpad && e.deltaMode === 0 && Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 50) {
-                            isTrackpad = true;
-                        }
-
-                        window.scrollBy({
-                            top: deltaY,
-                            left: deltaX,
-                            behavior: isTrackpad ? 'auto' : 'smooth'
-                        });
-
-                        clearTimeout(wheelTimeout);
-                        wheelTimeout = setTimeout(() => { isTrackpad = false; }, 400);
-                    }, { passive: false });
+                    };
+                    
+                    // Wait briefly for layout to settle before checking sizes
+                    setTimeout(updateScroller, 50);
+                    if (window.ResizeObserver) {
+                        new ResizeObserver(updateScroller).observe(pre);
+                    }
                 });
             } catch (e) {
                 document.getElementById('markdown-container').textContent = "Error rendering content.";
