@@ -285,6 +285,8 @@ button:disabled {
   border: none;
   border-radius: 0;
   background: transparent;
+  max-height: 500px;
+  overflow-y: auto;
 }
 
 .markdown-body pre code.hljs {
