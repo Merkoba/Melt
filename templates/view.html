@@ -15,15 +15,39 @@
 <script type="application/json" id="doc-content">
     {{ doc.content | tojson | safe }}
 </script>
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        try {
-            const rawContent = JSON.parse(document.getElementById('doc-content').textContent);
-            document.getElementById('markdown-container').innerHTML = marked.parse(rawContent);
-        } catch (e) {
-            document.getElementById('markdown-container').textContent = "Error rendering content.";
-            console.error(e);
-        }
-    });
-</script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                const rawContent = JSON.parse(document.getElementById('doc-content').textContent);
+                document.getElementById('markdown-container').innerHTML = marked.parse(rawContent);
+
+                // Apply syntax highlighting and language labels
+                document.querySelectorAll('#markdown-container pre code').forEach((block) => {
+                    let lang = 'text';
+                    block.classList.forEach(cls => {
+                        if (cls.startsWith('language-')) {
+                            lang = cls.replace('language-', '');
+                        }
+                    });
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'code-block-wrapper';
+                    
+                    const header = document.createElement('div');
+                    header.className = 'code-block-header';
+                    header.textContent = lang;
+                    
+                    const pre = block.parentNode;
+                    pre.parentNode.insertBefore(wrapper, pre);
+                    wrapper.appendChild(header);
+                    wrapper.appendChild(pre);
+                    
+                    hljs.highlightElement(block);
+                });
+            } catch (e) {
+                document.getElementById('markdown-container').textContent = "Error rendering content.";
+                console.error(e);
+            }
+        });
+    </script>
 {% endblock %}
