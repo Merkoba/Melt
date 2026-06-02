@@ -58,14 +58,37 @@
                     
                     hljs.highlightElement(block);
 
+                    let isTrackpad = false;
+                    let wheelTimeout;
+
                     // Prevent wheel scrolling inside the snippet and scroll page instead
                     pre.addEventListener('wheel', (e) => {
                         e.preventDefault();
+                        
+                        let deltaY = e.deltaY;
+                        let deltaX = e.deltaX;
+                        
+                        if (e.deltaMode === 1) { // DOM_DELTA_LINE
+                            deltaY *= 40;
+                            deltaX *= 40;
+                        } else if (e.deltaMode === 2) { // DOM_DELTA_PAGE
+                            deltaY *= window.innerHeight;
+                            deltaX *= window.innerWidth;
+                        }
+
+                        // Trackpad detection: small delta usually means a trackpad
+                        if (!isTrackpad && e.deltaMode === 0 && Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 50) {
+                            isTrackpad = true;
+                        }
+
                         window.scrollBy({
-                            top: e.deltaY,
-                            left: e.deltaX,
-                            behavior: 'auto'
+                            top: deltaY,
+                            left: deltaX,
+                            behavior: isTrackpad ? 'auto' : 'smooth'
                         });
+
+                        clearTimeout(wheelTimeout);
+                        wheelTimeout = setTimeout(() => { isTrackpad = false; }, 400);
                     }, { passive: false });
                 });
             } catch (e) {
