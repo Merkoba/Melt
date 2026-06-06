@@ -18,7 +18,8 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             try {
-                const rawContent = JSON.parse(document.getElementById('doc-content').textContent);
+                let rawContent = JSON.parse(document.getElementById('doc-content').textContent);
+                rawContent = rawContent.replace(/^(.*? ?: )(#+ |- |\* |\+ |> |```|\| |\d+\. )/gm, "$1\n\n$2");
                 document.getElementById('markdown-container').innerHTML = marked.parse(rawContent);
 
                 // Apply syntax highlighting and language labels
