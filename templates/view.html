@@ -81,7 +81,9 @@
                         bodyFlex.appendChild(scroller);
                         wrapper.appendChild(bodyFlex);
 
-                        hljs.highlightElement(block);
+                        if (lang !== 'text') {
+                            hljs.highlightElement(block);
+                        }
 
                         // Sync the hidden pre's scroll position with the visible scrollbar
                         scroller.addEventListener('scroll', () => {
