@@ -115,6 +115,19 @@
                         }
                     });
                 }
+
+                const copyDocBtn = document.getElementById('copy-btn');
+                if (copyDocBtn) {
+                    copyDocBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        navigator.clipboard.writeText(rawContent).then(() => {
+                            showToast("Copied to clipboard!");
+                        }).catch((err) => {
+                            showToast("Failed to copy", true);
+                            console.error(err);
+                        });
+                    });
+                }
             } catch (e) {
                 document.getElementById('markdown-container').textContent = "Error rendering content.";
                 console.error(e);
