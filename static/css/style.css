@@ -268,6 +268,34 @@ button:disabled {
   margin: 1.5rem 0;
 }
 
+.think-block {
+  max-height: 300px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--text-secondary);
+  padding: 1rem;
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 0.95em;
+  white-space: pre-wrap;
+  font-family: 'Outfit', sans-serif;
+}
+
+.think-block::-webkit-scrollbar {
+  width: 8px;
+}
+
+.think-block::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.think-block::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
 .code-block-header {
   background: rgba(255, 255, 255, 0.05);
   padding: 0.5rem 1rem;

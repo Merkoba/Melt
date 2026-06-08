@@ -21,7 +21,8 @@
                 let rawContent = JSON.parse(document.getElementById('doc-content').textContent);
                 rawContent = rawContent.replace(/^(.*? ?: )(#+ |- |\* |\+ |> |```|\| |\d+\. )/gm, "$1\n$2");
                 const markdownContainer = document.getElementById('markdown-container');
-                const renderedHtml = marked.parse(rawContent);
+                let processedContent = rawContent.replace(/<think>/gi, '<div class="think-block">').replace(/<\/think>/gi, '</div>');
+                const renderedHtml = marked.parse(processedContent);
 
                 function renderMarkdown() {
                     markdownContainer.innerHTML = renderedHtml;
