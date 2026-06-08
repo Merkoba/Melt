@@ -120,7 +120,12 @@
                 if (copyDocBtn) {
                     copyDocBtn.addEventListener('click', (e) => {
                         e.preventDefault();
-                        navigator.clipboard.writeText(rawContent).then(() => {
+                        const title = {{ (doc.title or "") | tojson | safe }};
+                        let textToCopy = rawContent;
+                        if (title) {
+                            textToCopy = "# " + title + "\n\n" + rawContent;
+                        }
+                        navigator.clipboard.writeText(textToCopy).then(() => {
                             showToast("Copied to clipboard!");
                         }).catch((err) => {
                             showToast("Failed to copy", true);
