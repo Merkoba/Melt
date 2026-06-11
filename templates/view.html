@@ -71,6 +71,10 @@
 
                         const bodyFlex = document.createElement('div');
                         bodyFlex.className = 'code-block-body';
+                        
+                        if (lang.toLowerCase() === 'thoughts') {
+                            bodyFlex.style.maxHeight = '250px';
+                        }
 
                         const scroller = document.createElement('div');
                         scroller.className = 'code-block-scroller';
