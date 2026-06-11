@@ -16,6 +16,8 @@
     {{ doc.content | tojson | safe }}
 </script>
     <script>
+        const MARKER_1 = "\u200b\u200b\u200b"
+
         document.addEventListener("DOMContentLoaded", () => {
             try {
                 let rawContent = JSON.parse(document.getElementById('doc-content').textContent);
@@ -43,7 +45,7 @@
                         header.className = 'code-block-header';
 
                         const langSpan = document.createElement('span');
-                        langSpan.textContent = lang.replace('_thoughts', '');
+                        langSpan.textContent = lang;
                         header.appendChild(langSpan);
 
                         const copyBtn = document.createElement('button');
@@ -72,7 +74,7 @@
                         const bodyFlex = document.createElement('div');
                         bodyFlex.className = 'code-block-body';
 
-                        if (lang.endsWith('_thoughts')) {
+                        if (lang.endsWith(MARKER_1)) {
                             bodyFlex.style.maxHeight = '250px';
                         }
 
