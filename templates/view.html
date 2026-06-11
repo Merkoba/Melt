@@ -43,7 +43,7 @@
                         header.className = 'code-block-header';
 
                         const langSpan = document.createElement('span');
-                        langSpan.textContent = lang;
+                        langSpan.textContent = lang.replace('_thoughts', '');
                         header.appendChild(langSpan);
 
                         const copyBtn = document.createElement('button');
