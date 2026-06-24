@@ -1,6 +1,6 @@
 :root {
   --bg-color: #0b0f19;
-  --bg-gradient: linear-gradient(135deg, #0f172a 5%, #1e1b4b 30%, #1e1b4b 70%, #0f172a 95%);
+  --bg-gradient: radial-gradient(circle at center, #1e1b4b 30%, #0f172a 85%);
   --glass-bg: rgba(255, 255, 255, 0.05);
   --glass-border: rgba(255, 255, 255, 0.1);
   --text-primary: #f8fafc;
