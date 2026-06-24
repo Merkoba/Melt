@@ -3,8 +3,8 @@
   --bg-gradient: radial-gradient(circle at center, #1e1b4b 30%, #0f172a 85%);
   --glass-bg: rgba(255, 255, 255, 0.05);
   --glass-border: rgba(255, 255, 255, 0.1);
-  --text-primary: #f8fafc;
-  --text-secondary: #d1e0f5;
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
   --accent-1: #8b5cf6;
   --accent-2: #3b82f6;
   --accent-gradient: linear-gradient(90deg, var(--accent-1), var(--accent-2));
@@ -15,6 +15,7 @@ body {
   margin: 0;
   font-family: 'Outfit', sans-serif;
   background: var(--bg-color);
+  background-image: var(--bg-gradient);
   background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100vh;
