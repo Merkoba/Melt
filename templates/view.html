@@ -61,7 +61,7 @@
 
                         const pre = block.parentNode;
 
-                        if (lang === 'text') {
+                        if (lang === 'text' || lang.endsWith(MARKER_1)) {
                             pre.style.whiteSpace = 'pre-wrap';
                             pre.style.wordBreak = 'break-word';
                             block.style.whiteSpace = 'pre-wrap';
