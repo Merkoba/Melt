@@ -365,7 +365,19 @@ button:disabled {
   border-radius: 0;
   background: transparent;
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.markdown-body pre.wrapped,
+.markdown-body pre.wrapped code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.code-block-body.thoughts {
+  max-height: 250px;
 }
 
 .markdown-body pre code.hljs {
@@ -390,4 +402,98 @@ button:disabled {
   background: rgba(139, 92, 246, 0.05);
   padding: 1rem;
   border-radius: 0 8px 8px 0;
+}
+
+/* Page elements */
+.page-title {
+  margin-top: 0;
+}
+
+.intro-text {
+  color: var(--text-secondary);
+  margin-bottom: 2rem;
+}
+
+.accent {
+  color: var(--accent-1);
+}
+
+.modal-title {
+  margin-top: 0;
+  color: var(--accent-1);
+}
+
+.warning-text {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.copy-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.password-field {
+  font-family: monospace;
+  letter-spacing: 2px;
+}
+
+.small-btn {
+  padding: 0.5rem 1rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.toast-error {
+  border-color: var(--danger);
+}
+
+.document-panel {
+  padding: 3rem;
+}
+
+.document-title {
+  margin-top: 0;
+  margin-bottom: 2rem;
+}
+
+.raw-view {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'Consolas', monospace;
+  font-size: 1rem;
+  padding: 1.2rem;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  nav {
+    padding: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .nav-links a {
+    margin-left: 0.5rem;
+    font-size: 1rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  main {
+    padding: 1.5rem 1rem;
+  }
+
+  .glass-panel,
+  .document-panel {
+    padding: 1.5rem;
+  }
 }

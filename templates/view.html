@@ -1,9 +1,16 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+{% endblock %}
 
 {% block content %}
-<div class="glass-panel" style="padding: 3rem;">
+<div class="glass-panel document-panel">
     {% if doc.title %}
-        <h1 style="margin-top: 0; margin-bottom: 2rem;">{{ doc.title }}</h1>
+    <h1 class="document-title">{{ doc.title }}</h1>
     {% endif %}
 
     <div id="markdown-container" class="markdown-body"></div>
@@ -11,149 +18,147 @@
 {% endblock %}
 
 {% block scripts %}
-<!-- Store raw content securely -->
-<script type="application/json" id="doc-content">
-    {{ doc.content | tojson | safe }}
-</script>
-    <script>
-        const MARKER_1 = "\u200b\u200b\u200b"
+<script type="application/json" id="doc-data">{{ {"title": doc.title or "", "content": doc.content or ""} | tojson }}</script>
+<script>
+    // Meltdown appends this marker to the language of fenced blocks that hold collapsed thoughts
+    const THOUGHTS_MARKER = "​​​";
 
-        document.addEventListener("DOMContentLoaded", () => {
-            try {
-                let rawContent = JSON.parse(document.getElementById('doc-content').textContent);
-                rawContent = rawContent.replace(/^(.*? ?: )(#+ |- |\* |\+ |> |```|\| |\d+\. )/gm, "$1\n$2");
-                const markdownContainer = document.getElementById('markdown-container');
-                let processedContent = rawContent.replace(/<think>/gi, '<div class="think-block">').replace(/<\/think>/gi, '</div>');
-                const renderedHtml = marked.parse(processedContent);
+    const container = document.getElementById("markdown-container");
+    const doc = JSON.parse(document.getElementById("doc-data").textContent);
+    let renderedHtml = "";
+    let showingRaw = false;
 
-                function renderMarkdown() {
-                    markdownContainer.innerHTML = renderedHtml;
+    // Turn the markdown into sanitized HTML.
+    // Lines like "User: # Heading" get the markdown part moved to its own line so it renders,
+    // and <think> tags become styled blocks.
+    function buildHtml(content) {
+        const prepared = content
+            .replace(/^(.*? ?: )(#+ |- |\* |\+ |> |```|\| |\d+\. )/gm, "$1\n$2")
+            .replace(/<think>/gi, '<div class="think-block">')
+            .replace(/<\/think>/gi, "</div>");
 
-                    // Apply syntax highlighting and language labels
-                    document.querySelectorAll('#markdown-container pre code').forEach((block) => {
-                        let lang = 'text';
-                        block.classList.forEach(cls => {
-                            if (cls.startsWith('language-')) {
-                                lang = cls.replace('language-', '');
-                            }
-                        });
+        return DOMPurify.sanitize(marked.parse(prepared));
+    }
 
-                        const wrapper = document.createElement('div');
-                        wrapper.className = 'code-block-wrapper';
+    // Wrap a highlighted code block with a header (language + copy button) and a side scrollbar
+    function decorateCodeBlock(block) {
+        const pre = block.parentNode;
+        const languageClass = [...block.classList].find((cls) => cls.startsWith("language-"));
+        const lang = languageClass ? languageClass.replace("language-", "") : "text";
+        const isThoughts = lang.endsWith(THOUGHTS_MARKER);
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-block-wrapper";
+        const header = document.createElement("div");
+        header.className = "code-block-header";
+        const langSpan = document.createElement("span");
+        langSpan.textContent = lang;
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "Copy";
+        const body = document.createElement("div");
+        body.className = "code-block-body";
+        const scroller = document.createElement("div");
+        scroller.className = "code-block-scroller";
+        const scrollerContent = document.createElement("div");
 
-                        const header = document.createElement('div');
-                        header.className = 'code-block-header';
+        copyBtn.addEventListener("click", () => {
+            navigator.clipboard.writeText(block.textContent).then(() => {
+                copyBtn.textContent = "Copied!";
 
-                        const langSpan = document.createElement('span');
-                        langSpan.textContent = lang;
-                        header.appendChild(langSpan);
-
-                        const copyBtn = document.createElement('button');
-                        copyBtn.className = 'copy-btn';
-                        copyBtn.textContent = 'Copy';
-                        copyBtn.addEventListener('click', () => {
-                            navigator.clipboard.writeText(block.textContent).then(() => {
-                                copyBtn.textContent = 'Copied!';
-                                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
-                            });
-                        });
-                        header.appendChild(copyBtn);
-
-                        const pre = block.parentNode;
-
-                        if (lang === 'text' || lang.endsWith(MARKER_1)) {
-                            pre.style.whiteSpace = 'pre-wrap';
-                            pre.style.wordBreak = 'break-word';
-                            block.style.whiteSpace = 'pre-wrap';
-                            block.style.wordBreak = 'break-word';
-                        }
-
-                        pre.parentNode.insertBefore(wrapper, pre);
-                        wrapper.appendChild(header);
-
-                        const bodyFlex = document.createElement('div');
-                        bodyFlex.className = 'code-block-body';
-
-                        if (lang.endsWith(MARKER_1)) {
-                            bodyFlex.style.maxHeight = '250px';
-                        }
-
-                        const scroller = document.createElement('div');
-                        scroller.className = 'code-block-scroller';
-                        const scrollerContent = document.createElement('div');
-                        scroller.appendChild(scrollerContent);
-
-                        bodyFlex.appendChild(pre);
-                        bodyFlex.appendChild(scroller);
-                        wrapper.appendChild(bodyFlex);
-
-                        if (lang !== 'text') {
-                            hljs.highlightElement(block);
-                        }
-
-                        // Sync the hidden pre's scroll position with the visible scrollbar
-                        scroller.addEventListener('scroll', () => {
-                            pre.scrollTop = scroller.scrollTop;
-                        });
-
-                        // Only show the scrollbar if the content exceeds the max-height
-                        const updateScroller = () => {
-                            if (pre.scrollHeight > bodyFlex.clientHeight) {
-                                scroller.style.display = 'block';
-                                scrollerContent.style.height = pre.scrollHeight + 'px';
-                            } else {
-                                scroller.style.display = 'none';
-                            }
-                        };
-
-                        // Wait briefly for layout to settle before checking sizes
-                        setTimeout(updateScroller, 50);
-                        if (window.ResizeObserver) {
-                            new ResizeObserver(updateScroller).observe(pre);
-                        }
-                    });
-                }
-
-                renderMarkdown();
-
-                let isRaw = false;
-                const rawBtn = document.getElementById('raw-btn');
-                if (rawBtn) {
-                    rawBtn.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        isRaw = !isRaw;
-                        if (isRaw) {
-                            rawBtn.textContent = 'Rendered';
-                            markdownContainer.innerHTML = '<pre style="white-space: pre-wrap; font-family: \'Consolas\', monospace; font-size: 1rem; padding: 1.2rem; background: rgba(0,0,0,0.5); border: 1px solid var(--glass-border); border-radius: 12px; color: var(--text-primary);">' +
-                                rawContent.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") + '</pre>';
-                        } else {
-                            rawBtn.textContent = 'Raw';
-                            renderMarkdown();
-                        }
-                    });
-                }
-
-                const copyDocBtn = document.getElementById('copy-btn');
-                if (copyDocBtn) {
-                    copyDocBtn.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        const title = {{ (doc.title or "") | tojson | safe }};
-                        let textToCopy = rawContent;
-                        if (title) {
-                            textToCopy = "# " + title + "\n\n" + rawContent;
-                        }
-                        navigator.clipboard.writeText(textToCopy).then(() => {
-                            showToast("Copied to clipboard!");
-                        }).catch((err) => {
-                            showToast("Failed to copy", true);
-                            console.error(err);
-                        });
-                    });
-                }
-            } catch (e) {
-                document.getElementById('markdown-container').textContent = "Error rendering content.";
-                console.error(e);
-            }
+                setTimeout(() => {
+                    copyBtn.textContent = "Copy";
+                }, 2000);
+            });
         });
-    </script>
+
+        // Plain text and thoughts wrap instead of scrolling sideways
+        if (lang === "text" || isThoughts) {
+            pre.classList.add("wrapped");
+        }
+
+        if (isThoughts) {
+            body.classList.add("thoughts");
+        }
+
+        header.append(langSpan, copyBtn);
+        pre.parentNode.insertBefore(wrapper, pre);
+        scroller.appendChild(scrollerContent);
+        body.append(pre, scroller);
+        wrapper.append(header, body);
+
+        if (lang !== "text" && !isThoughts) {
+            hljs.highlightElement(block);
+        }
+
+        // The pre hides its own vertical scrollbar, the side scroller drives it instead
+        scroller.addEventListener("scroll", () => {
+            pre.scrollTop = scroller.scrollTop;
+        });
+
+        // Forward wheel scrolling over the code to the side scroller while it can still move
+        body.addEventListener("wheel", (e) => {
+            const before = scroller.scrollTop;
+            const lineHeight = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+            scroller.scrollTop += e.deltaY * lineHeight;
+
+            if (scroller.scrollTop !== before) {
+                e.preventDefault();
+            }
+        }, {passive: false});
+
+        // Only show the side scroller when the code is taller than the block
+        const updateScroller = () => {
+            if (pre.scrollHeight > body.clientHeight) {
+                scroller.style.display = "block";
+                scrollerContent.style.height = pre.scrollHeight + "px";
+            } else {
+                scroller.style.display = "none";
+            }
+        };
+
+        // Wait briefly for the layout to settle before measuring
+        setTimeout(updateScroller, 50);
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(updateScroller).observe(pre);
+        }
+    }
+
+    function renderMarkdown() {
+        container.innerHTML = renderedHtml;
+        container.querySelectorAll("pre code").forEach(decorateCodeBlock);
+    }
+
+    function renderRaw() {
+        const pre = document.createElement("pre");
+        pre.className = "raw-view";
+        pre.textContent = doc.content;
+        container.replaceChildren(pre);
+    }
+
+    try {
+        renderedHtml = buildHtml(doc.content);
+        renderMarkdown();
+    } catch (err) {
+        container.textContent = "Error rendering content.";
+        console.error(err);
+    }
+
+    document.getElementById("raw-btn").addEventListener("click", (e) => {
+        e.preventDefault();
+        showingRaw = !showingRaw;
+        e.target.textContent = showingRaw ? "Rendered" : "Raw";
+
+        if (showingRaw) {
+            renderRaw();
+        } else {
+            renderMarkdown();
+        }
+    });
+
+    document.getElementById("copy-btn").addEventListener("click", (e) => {
+        e.preventDefault();
+        copyText(doc.title ? `# ${doc.title}\n\n${doc.content}` : doc.content);
+    });
+</script>
 {% endblock %}

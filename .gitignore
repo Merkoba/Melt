@@ -1,1 +1,3 @@
 melt.db
+venv/
+__pycache__/

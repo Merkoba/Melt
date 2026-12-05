@@ -6,28 +6,24 @@
     <link rel="icon" href="{{ url_for('static', filename='img/icon.png') }}">
     <title>{% if doc and doc.title %}{{ doc.title }} - Melt{% else %}Melt - Markdown Sharing{% endif %}</title>
     <meta name="description" content="Share markdown documents quickly.">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <!-- Load Marked.js for markdown rendering -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- Highlight.js for code syntax highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
 </head>
 <body>
     <nav>
-        <a href="/" class="logo">melt</a>
+        <a href="{{ url_for('index') }}" class="logo">melt</a>
         <div class="nav-links">
             <a href="https://meltdown.merkoba.com">Client</a>
-            <a href="/">New</a>
+            <a href="{{ url_for('index') }}">New</a>
             {% if doc %}
             <a href="#" id="raw-btn">Raw</a>
             <a href="#" id="copy-btn">Copy</a>
-            <a href="/edit?id={{ doc['id'] }}">Edit</a>
+            <a href="{{ url_for('edit_page', id=doc['id']) }}">Edit</a>
             {% else %}
-            <a href="/edit">Edit</a>
+            <a href="{{ url_for('edit_page') }}">Edit</a>
             {% endif %}
         </div>
     </nav>
@@ -35,18 +31,83 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Global Toast Container -->
     <div id="toast" class="toast"></div>
 
     <script>
+        const ROUTES = {{ {
+            "index": url_for("index"),
+            "upload": url_for("upload"),
+            "getDocument": url_for("api_get_document"),
+            "edit": url_for("api_edit"),
+            "delete": url_for("api_delete"),
+        } | tojson }};
+
+        const PASSWORDS_KEY = "meltPasswords";
+        let toastTimeout = null;
+
+        // Show a temporary message, replacing any toast that is still visible
         function showToast(message, isError = false) {
-            const toast = document.getElementById('toast');
+            const toast = document.getElementById("toast");
             toast.textContent = message;
-            toast.style.display = 'block';
-            toast.style.borderColor = isError ? '#ef4444' : 'var(--glass-border)';
-            setTimeout(() => {
-                toast.style.display = 'none';
+            toast.classList.toggle("toast-error", isError);
+            toast.style.display = "block";
+            clearTimeout(toastTimeout);
+
+            toastTimeout = setTimeout(() => {
+                toast.style.display = "none";
             }, 3000);
+        }
+
+        // Copy text to the clipboard and report the result with a toast
+        function copyText(text, message = "Copied to clipboard!") {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(message);
+            }).catch((err) => {
+                showToast("Failed to copy", true);
+                console.error(err);
+            });
+        }
+
+        // POST a JSON body and return the response together with its parsed JSON
+        async function postJson(url, body) {
+            const res = await fetch(url, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(body),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            return {res, data};
+        }
+
+        // Edit passwords are remembered in this browser, keyed by document id.
+        // Storage can be unavailable (private mode, blocked site data), so every access is guarded.
+        function loadPasswords() {
+            try {
+                return JSON.parse(localStorage.getItem(PASSWORDS_KEY) || "{}");
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function storePasswords(passwords) {
+            try {
+                localStorage.setItem(PASSWORDS_KEY, JSON.stringify(passwords));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function savePassword(id, password) {
+            const passwords = loadPasswords();
+            passwords[id] = password;
+            storePasswords(passwords);
+        }
+
+        function forgetPassword(id) {
+            const passwords = loadPasswords();
+            delete passwords[id];
+            storePasswords(passwords);
         }
     </script>
     {% block scripts %}{% endblock %}

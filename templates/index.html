@@ -1,12 +1,12 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 
 {% block content %}
 <div class="glass-panel">
-    <h1 style="margin-top: 0;">Create Document</h1>
+    <h1 class="page-title">Create Document</h1>
     <form id="upload-form">
         <div class="input-group">
             <label for="title">Title (Optional)</label>
-            <input type="text" id="title" placeholder="A catchy title...">
+            <input type="text" id="title" maxlength="200" placeholder="A catchy title...">
         </div>
         <div class="input-group">
             <label for="content">Markdown Content</label>
@@ -16,23 +16,22 @@
     </form>
 </div>
 
-<!-- Modal for Success -->
 <div id="result-modal" class="modal">
     <div class="modal-content glass-panel">
-        <h3 style="margin-top: 0; color: var(--accent-1);">Success!</h3>
+        <h3 class="modal-title">Success!</h3>
         <p>Your document is now live at:</p>
-        <div class="input-group" style="display: flex; gap: 0.5rem;">
-            <input type="text" id="doc-url" readonly onclick="this.select()">
-            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('doc-url').value); showToast('URL copied!')" style="padding: 0.5rem 1rem;">Copy</button>
+        <div class="input-group copy-row">
+            <input type="text" id="doc-url" readonly>
+            <button type="button" id="copy-url-btn" class="small-btn">Copy</button>
         </div>
-        <p style="color: #ef4444; font-size: 0.9rem; margin-bottom: 0.5rem;">Save this password to edit or delete it later:</p>
-        <div class="input-group" style="display: flex; gap: 0.5rem;">
-            <input type="text" id="doc-password" readonly onclick="this.select()" style="font-family: monospace; letter-spacing: 2px;">
-            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('doc-password').value); showToast('Password copied!')" style="padding: 0.5rem 1rem;">Copy</button>
+        <p class="warning-text">Save this password to edit or delete it later:</p>
+        <div class="input-group copy-row">
+            <input type="text" id="doc-password" class="password-field" readonly>
+            <button type="button" id="copy-password-btn" class="small-btn">Copy</button>
         </div>
-        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+        <div class="button-row">
             <a id="view-link" href="#" class="btn-secondary">View Document</a>
-            <button onclick="closeModal()">Close</button>
+            <button type="button" id="close-modal-btn">Close</button>
         </div>
     </div>
 </div>
@@ -40,46 +39,54 @@
 
 {% block scripts %}
 <script>
-    document.getElementById('upload-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('submit-btn');
-        btn.disabled = true;
-        btn.textContent = 'Publishing...';
+    const urlInput = document.getElementById("doc-url");
+    const passwordInput = document.getElementById("doc-password");
+    const modal = document.getElementById("result-modal");
 
-        const title = document.getElementById('title').value;
-        const content = document.getElementById('content').value;
+    document.getElementById("upload-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const btn = document.getElementById("submit-btn");
+        const title = document.getElementById("title").value;
+        const content = document.getElementById("content").value;
+        btn.disabled = true;
+        btn.textContent = "Publishing...";
 
         try {
-            const res = await fetch('/upload', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, content })
-            });
-            const data = await res.json();
-            
+            const {res, data} = await postJson(ROUTES.upload, {title, content});
+
             if (res.ok) {
-                document.getElementById('doc-url').value = window.location.origin + '/' + data.id;
-                document.getElementById('doc-password').value = data.password;
-                document.getElementById('view-link').href = '/' + data.id;
-                document.getElementById('result-modal').style.display = 'flex';
-                document.getElementById('upload-form').reset();
-                
-                let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
-                savedPasswords[data.id] = data.password;
-                localStorage.setItem('meltPasswords', JSON.stringify(savedPasswords));
+                urlInput.value = data.url;
+                passwordInput.value = data.password;
+                document.getElementById("view-link").href = data.url;
+                modal.style.display = "flex";
+                form.reset();
+                savePassword(data.id, data.password);
             } else {
-                showToast(data.error || 'Failed to upload', true);
+                showToast(data.error || "Failed to upload", true);
             }
         } catch (err) {
-            showToast('Network error', true);
+            showToast("Network error", true);
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Publish';
+            btn.textContent = "Publish";
         }
     });
 
-    function closeModal() {
-        document.getElementById('result-modal').style.display = 'none';
+    for (const input of [urlInput, passwordInput]) {
+        input.addEventListener("click", () => input.select());
     }
+
+    document.getElementById("copy-url-btn").addEventListener("click", () => {
+        copyText(urlInput.value, "URL copied!");
+    });
+
+    document.getElementById("copy-password-btn").addEventListener("click", () => {
+        copyText(passwordInput.value, "Password copied!");
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+        modal.style.display = "none";
+    });
 </script>
 {% endblock %}

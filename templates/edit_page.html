@@ -1,13 +1,13 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 
 {% block content %}
 <div class="glass-panel" id="auth-section">
-    <h1 style="margin-top: 0;">Edit Document</h1>
-    <p style="color: var(--text-secondary); margin-bottom: 2rem;">Enter the document ID and your password to edit or delete it.</p>
+    <h1 class="page-title">Edit Document</h1>
+    <p class="intro-text">Enter the document ID and your password to edit or delete it.</p>
     <form id="auth-form">
         <div class="input-group">
             <label for="doc-id">Document ID</label>
-            <input type="text" id="doc-id" placeholder="e.g. aB3x9Z" required>
+            <input type="text" id="doc-id" placeholder="e.g. aB3x9Z4q" required>
         </div>
         <div class="input-group">
             <label for="password">Password</label>
@@ -17,21 +17,21 @@
     </form>
 </div>
 
-<div class="glass-panel" id="edit-section" style="display: none;">
-    <h1 style="margin-top: 0;">Editing <span id="display-id" style="color: var(--accent-1);"></span></h1>
+<div class="glass-panel" id="edit-section" hidden>
+    <h1 class="page-title">Editing <span id="display-id" class="accent"></span></h1>
     <form id="edit-form">
         <div class="input-group">
             <label for="edit-title">Title (Optional)</label>
-            <input type="text" id="edit-title">
+            <input type="text" id="edit-title" maxlength="200">
         </div>
         <div class="input-group">
             <label for="edit-content">Markdown Content</label>
             <textarea id="edit-content" required></textarea>
         </div>
-        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+        <div class="button-row">
             <button type="submit" id="update-btn">Save Changes</button>
             <button type="button" id="delete-btn" class="btn-danger">Delete Document</button>
-            <button type="button" class="btn-secondary" onclick="window.location.reload()">Cancel</button>
+            <button type="button" id="cancel-btn" class="btn-secondary">Cancel</button>
         </div>
     </form>
 </div>
@@ -39,142 +39,133 @@
 
 {% block scripts %}
 <script>
-    let currentId = '';
-    let currentPassword = '';
+    const authForm = document.getElementById("auth-form");
+    const docIdInput = document.getElementById("doc-id");
+    const passwordInput = document.getElementById("password");
+    let currentId = "";
+    let currentPassword = "";
 
-    document.addEventListener("DOMContentLoaded", () => {
-        const urlParams = new URLSearchParams(window.location.search);
-        const docId = urlParams.get('id');
-        
-        const docIdInput = document.getElementById('doc-id');
-        const pwdInput = document.getElementById('password');
+    // Prefill the id from the URL and log in right away if the password is remembered
+    const initialId = new URLSearchParams(window.location.search).get("id");
 
-        if (docId) {
-            docIdInput.value = docId;
-            let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
-            if (savedPasswords[docId]) {
-                pwdInput.value = savedPasswords[docId];
-                document.getElementById('auth-btn').click();
-            } else {
-                pwdInput.focus();
-            }
+    if (initialId) {
+        const savedPassword = loadPasswords()[initialId];
+        docIdInput.value = initialId;
+
+        if (savedPassword) {
+            passwordInput.value = savedPassword;
+            authForm.requestSubmit();
+        } else {
+            passwordInput.focus();
         }
-        
-        docIdInput.addEventListener('input', (e) => {
-            const val = e.target.value.trim();
-            if (val) {
-                let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
-                if (savedPasswords[val]) {
-                    pwdInput.value = savedPasswords[val];
-                }
-            }
-        });
+    }
+
+    docIdInput.addEventListener("input", () => {
+        const savedPassword = loadPasswords()[docIdInput.value.trim()];
+
+        if (savedPassword) {
+            passwordInput.value = savedPassword;
+        }
     });
 
-    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    authForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const id = document.getElementById('doc-id').value.trim();
-        const pwd = document.getElementById('password').value.trim();
-        const btn = document.getElementById('auth-btn');
+        const id = docIdInput.value.trim();
+        const password = passwordInput.value.trim();
+        const btn = document.getElementById("auth-btn");
         btn.disabled = true;
-        btn.textContent = 'Verifying...';
+        btn.textContent = "Verifying...";
 
         try {
-            const res = await fetch('/api/get_document', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: id, password: pwd })
-            });
-            const data = await res.json();
-            
+            const {res, data} = await postJson(ROUTES.getDocument, {id, password});
+
             if (res.ok) {
                 currentId = id;
-                currentPassword = pwd;
-                
-                let savedPasswords = JSON.parse(localStorage.getItem('meltPasswords') || '{}');
-                savedPasswords[id] = pwd;
-                localStorage.setItem('meltPasswords', JSON.stringify(savedPasswords));
-                
-                document.getElementById('edit-title').value = data.title;
-                document.getElementById('edit-content').value = data.content;
-                document.getElementById('display-id').textContent = id;
-                
-                document.getElementById('auth-section').style.display = 'none';
-                document.getElementById('edit-section').style.display = 'block';
+                currentPassword = password;
+                savePassword(id, password);
+                document.getElementById("edit-title").value = data.title;
+                document.getElementById("edit-content").value = data.content;
+                document.getElementById("display-id").textContent = id;
+                document.getElementById("auth-section").hidden = true;
+                document.getElementById("edit-section").hidden = false;
             } else {
-                showToast(data.error || 'Access denied', true);
+                // Drop a remembered password that no longer works
+                if (res.status === 403 || res.status === 404) {
+                    forgetPassword(id);
+                }
+
+                showToast(data.error || "Access denied", true);
             }
         } catch (err) {
-            showToast('Network error', true);
+            showToast("Network error", true);
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Access Document';
+            btn.textContent = "Access Document";
         }
     });
 
-    document.getElementById('edit-form').addEventListener('submit', async (e) => {
+    document.getElementById("edit-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const btn = document.getElementById('update-btn');
+        const btn = document.getElementById("update-btn");
+        const title = document.getElementById("edit-title").value;
+        const content = document.getElementById("edit-content").value;
         btn.disabled = true;
-        btn.textContent = 'Saving...';
-
-        const title = document.getElementById('edit-title').value;
-        const content = document.getElementById('edit-content').value;
+        btn.textContent = "Saving...";
 
         try {
-            const res = await fetch('/api/edit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: currentId, password: currentPassword, title, content })
-            });
-            const data = await res.json();
-            
+            const {res, data} = await postJson(ROUTES.edit, {id: currentId, password: currentPassword, title, content});
+
             if (res.ok) {
-                showToast('Document updated successfully!');
+                showToast("Document updated successfully!");
+
                 setTimeout(() => {
-                    window.location.href = '/' + currentId;
+                    window.location.href = data.url;
                 }, 1000);
             } else {
-                showToast(data.error || 'Failed to update', true);
+                showToast(data.error || "Failed to update", true);
             }
         } catch (err) {
-            showToast('Network error', true);
+            showToast("Network error", true);
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Save Changes';
+            btn.textContent = "Save Changes";
         }
     });
 
-    document.getElementById('delete-btn').addEventListener('click', async () => {
-        if (!confirm('Are you sure you want to delete this document? This action cannot be undone.')) return;
-        
-        const btn = document.getElementById('delete-btn');
+    document.getElementById("delete-btn").addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to delete this document? This action cannot be undone.")) {
+            return;
+        }
+
+        const btn = document.getElementById("delete-btn");
         btn.disabled = true;
-        btn.textContent = 'Deleting...';
+        btn.textContent = "Deleting...";
 
         try {
-            const res = await fetch('/api/delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: currentId, password: currentPassword })
-            });
-            const data = await res.json();
-            
+            const {res, data} = await postJson(ROUTES.delete, {id: currentId, password: currentPassword});
+
             if (res.ok) {
-                showToast('Document deleted forever.');
+                forgetPassword(currentId);
+                showToast("Document deleted forever.");
+
                 setTimeout(() => {
-                    window.location.href = '/';
+                    window.location.href = ROUTES.index;
                 }, 1000);
-            } else {
-                showToast(data.error || 'Failed to delete', true);
-                btn.disabled = false;
-                btn.textContent = 'Delete Document';
+
+                return;
             }
+
+            showToast(data.error || "Failed to delete", true);
         } catch (err) {
-            showToast('Network error', true);
-            btn.disabled = false;
-            btn.textContent = 'Delete Document';
+            showToast("Network error", true);
         }
+
+        btn.disabled = false;
+        btn.textContent = "Delete Document";
+    });
+
+    document.getElementById("cancel-btn").addEventListener("click", () => {
+        window.location.reload();
     });
 </script>
 {% endblock %}
