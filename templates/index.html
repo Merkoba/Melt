@@ -56,9 +56,11 @@
             const {res, data} = await postJson(ROUTES.upload, {title, content});
 
             if (res.ok) {
-                urlInput.value = data.url;
+                // Build the URL from the page location so it keeps the scheme and host the visitor used
+                const url = new URL(ROUTES.index + data.id, window.location.href).href;
+                urlInput.value = url;
                 passwordInput.value = data.password;
-                document.getElementById("view-link").href = data.url;
+                document.getElementById("view-link").href = url;
                 modal.style.display = "flex";
                 form.reset();
                 savePassword(data.id, data.password);

@@ -332,42 +332,17 @@ button:disabled {
   box-shadow: none;
 }
 
-.code-block-body {
-  display: flex;
-  max-height: 500px;
-}
-
-.code-block-scroller {
-  overflow-y: scroll;
-  overflow-x: hidden;
-  width: 14px;
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.code-block-scroller::-webkit-scrollbar {
-  width: 14px;
-}
-
-.code-block-scroller::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 7px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
-}
-
-.code-block-scroller::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .markdown-body .code-block-wrapper pre {
   margin: 0;
   border: none;
   border-radius: 0;
   background: transparent;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
+  max-height: 500px;
+  overflow: auto;
+}
+
+.markdown-body .code-block-wrapper pre.thoughts {
+  max-height: 250px;
 }
 
 .markdown-body pre.wrapped,
@@ -376,13 +351,10 @@ button:disabled {
   word-break: break-word;
 }
 
-.code-block-body.thoughts {
-  max-height: 250px;
-}
-
 .markdown-body pre code.hljs {
   background: transparent;
   padding: 0;
+  overflow: visible;
 }
 
 .markdown-body a {

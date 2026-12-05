@@ -119,7 +119,7 @@
                 showToast("Document updated successfully!");
 
                 setTimeout(() => {
-                    window.location.href = data.url;
+                    window.location.href = ROUTES.index + currentId;
                 }, 1000);
             } else {
                 showToast(data.error || "Failed to update", true);

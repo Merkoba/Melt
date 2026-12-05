@@ -21,7 +21,7 @@
 <script type="application/json" id="doc-data">{{ {"title": doc.title or "", "content": doc.content or ""} | tojson }}</script>
 <script>
     // Meltdown appends this marker to the language of fenced blocks that hold collapsed thoughts
-    const THOUGHTS_MARKER = "​​​";
+    const THOUGHTS_MARKER = "\u200b\u200b\u200b";
 
     const container = document.getElementById("markdown-container");
     const doc = JSON.parse(document.getElementById("doc-data").textContent);
@@ -31,16 +31,17 @@
     // Turn the markdown into sanitized HTML.
     // Lines like "User: # Heading" get the markdown part moved to its own line so it renders,
     // and <think> tags become styled blocks.
+    // Style and form tags are dropped too, so documents can't restyle the site or fake login forms.
     function buildHtml(content) {
         const prepared = content
             .replace(/^(.*? ?: )(#+ |- |\* |\+ |> |```|\| |\d+\. )/gm, "$1\n$2")
             .replace(/<think>/gi, '<div class="think-block">')
             .replace(/<\/think>/gi, "</div>");
 
-        return DOMPurify.sanitize(marked.parse(prepared));
+        return DOMPurify.sanitize(marked.parse(prepared), {FORBID_TAGS: ["style", "form"]});
     }
 
-    // Wrap a highlighted code block with a header (language + copy button) and a side scrollbar
+    // Wrap a code block with a header (language + copy button) and highlight it
     function decorateCodeBlock(block) {
         const pre = block.parentNode;
         const languageClass = [...block.classList].find((cls) => cls.startsWith("language-"));
@@ -55,11 +56,6 @@
         const copyBtn = document.createElement("button");
         copyBtn.className = "copy-btn";
         copyBtn.textContent = "Copy";
-        const body = document.createElement("div");
-        body.className = "code-block-body";
-        const scroller = document.createElement("div");
-        scroller.className = "code-block-scroller";
-        const scrollerContent = document.createElement("div");
 
         copyBtn.addEventListener("click", () => {
             navigator.clipboard.writeText(block.textContent).then(() => {
@@ -71,56 +67,21 @@
             });
         });
 
-        // Plain text and thoughts wrap instead of scrolling sideways
+        header.append(langSpan, copyBtn);
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.append(header, pre);
+
+        // Plain text and thoughts wrap instead of scrolling sideways, thoughts also get a shorter box
         if (lang === "text" || isThoughts) {
             pre.classList.add("wrapped");
         }
 
+        // Thoughts have no real language, so only give them the highlight theme colors
         if (isThoughts) {
-            body.classList.add("thoughts");
-        }
-
-        header.append(langSpan, copyBtn);
-        pre.parentNode.insertBefore(wrapper, pre);
-        scroller.appendChild(scrollerContent);
-        body.append(pre, scroller);
-        wrapper.append(header, body);
-
-        if (lang !== "text" && !isThoughts) {
+            pre.classList.add("thoughts");
+            block.classList.add("hljs");
+        } else if (lang !== "text") {
             hljs.highlightElement(block);
-        }
-
-        // The pre hides its own vertical scrollbar, the side scroller drives it instead
-        scroller.addEventListener("scroll", () => {
-            pre.scrollTop = scroller.scrollTop;
-        });
-
-        // Forward wheel scrolling over the code to the side scroller while it can still move
-        body.addEventListener("wheel", (e) => {
-            const before = scroller.scrollTop;
-            const lineHeight = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
-            scroller.scrollTop += e.deltaY * lineHeight;
-
-            if (scroller.scrollTop !== before) {
-                e.preventDefault();
-            }
-        }, {passive: false});
-
-        // Only show the side scroller when the code is taller than the block
-        const updateScroller = () => {
-            if (pre.scrollHeight > body.clientHeight) {
-                scroller.style.display = "block";
-                scrollerContent.style.height = pre.scrollHeight + "px";
-            } else {
-                scroller.style.display = "none";
-            }
-        };
-
-        // Wait briefly for the layout to settle before measuring
-        setTimeout(updateScroller, 50);
-
-        if (window.ResizeObserver) {
-            new ResizeObserver(updateScroller).observe(pre);
         }
     }
 
